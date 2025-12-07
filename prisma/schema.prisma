@@ -1,0 +1,73 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Process {
+  id          String   @id @default(cuid())
+  name        String
+  description String   @db.Text
+  processType String?
+  industry    String?
+  complexity  String?
+
+  steps       ProcessStep[]
+  roles       Role[]
+
+  aiRefinementCount Int @default(0)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([createdAt])
+}
+
+model ProcessStep {
+  id          String   @id @default(cuid())
+  processId   String
+  process     Process  @relation(fields: [processId], references: [id], onDelete: Cascade)
+
+  stepNumber  Int
+  name        String
+  description String   @db.Text
+
+  roleId      String?
+  role        Role?    @relation(fields: [roleId], references: [id])
+
+  duration    String?
+  resources   String?  @db.Text
+  dependsOn   String[]
+
+  originalText    String?  @db.Text
+  aiRefinedText   String?  @db.Text
+  aiSuggestions   Json?
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([processId, stepNumber])
+  @@unique([processId, stepNumber])
+}
+
+model Role {
+  id          String   @id @default(cuid())
+  processId   String
+  process     Process  @relation(fields: [processId], references: [id], onDelete: Cascade)
+
+  name        String
+  department  String?
+
+  steps       ProcessStep[]
+
+  createdAt   DateTime @default(now())
+
+  @@unique([processId, name])
+  @@index([processId])
+}
